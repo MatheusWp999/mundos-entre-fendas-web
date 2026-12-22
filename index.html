@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#10151f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23111d30' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ffce7c' d='M16 2 28 16 16 30 4 16z'/%3E%3Cpath fill='%23533835' d='M16 8 21 16 16 24 11 16z'/%3E%3C/svg%3E">
+<title>Mundos Entre Fendas · Alpha Web</title>
+<style>
+@font-face{font-family:Pixel;src:url(PixelifySans.ttf)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#0b101b;color:#f5e8cd;font:16px Pixel,monospace;display:grid;min-height:100dvh;place-items:center}
+main{width:min(96vw,1240px,calc((100dvh - 152px) * 16 / 9));padding:8px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0}
+header{color:#ffd484;font-size:18px}
+footer{font:14px system-ui;color:#abbaca}
+a{color:inherit}
+#stage{width:100%;aspect-ratio:16/9;position:relative;isolation:isolate;outline:2px solid #795837;box-shadow:0 0 0 5px #1c2531}
+canvas{display:block;outline:none;width:100%!important;height:100%!important;image-rendering:pixelated;touch-action:none}
+#cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:clamp(5px,2vh,22px);background:linear-gradient(#0b101b36,#0b101ba8 40%,#0b101bec),url(vila.png) center/cover;image-rendering:pixelated;padding:8px}
+h1{margin:0;color:#ffdf9c;text-shadow:0 4px #683926,0 7px #100d1c;font-size:clamp(24px,6vw,86px);line-height:.98}
+button{cursor:pointer;font:inherit;padding:8px 14px;background:#182d3d;border:2px solid #688094;color:#f6e8c6}
+button:hover,button:focus-visible{filter:brightness(1.2)}
+#play{font-size:clamp(16px,2.4vw,26px);padding:8px 32px;background:#f7c671;color:#251828;border-color:#ffeabd;box-shadow:0 4px #975631,0 7px #171525}
+#status{font:clamp(12px,1.5vw,16px) system-ui}
+progress{accent-color:#f7c671;width:60%}
+#stage:fullscreen{display:grid;place-items:center;background:#070910;outline:none}
+#stage:fullscreen canvas{width:min(100vw,177.7778vh)!important;height:min(100vh,56.25vw)!important}
+@media(orientation:landscape) and (max-height:570px){main{width:min(100vw,177.7778dvh);padding:0}header,footer{display:none}}
+@media(max-width:620px){header,footer{font-size:13px}#cover{gap:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>◆ ALPHA WEB · 0.1</span><button id="full">Tela cheia</button></header>
+<section id="stage">
+<canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
+<div id="cover">
+<h1>Mundos Entre Fendas</h1>
+<button id="play">Jogar agora</button>
+<progress id="bar" hidden></progress>
+<span id="status" role="status">Aventura individual · Progresso salvo neste navegador</span>
+</div>
+</section>
+<footer><span>WASD ou setas: mover · E: interagir · Espaço: atacar · I: inventário · M: mapa</span>
+<span>Celular: jogue na horizontal · <a href="https://godotengine.org/license/" target="_blank" rel="noreferrer">Godot</a> · <a href="PixelifySans-OFL.txt" target="_blank" rel="noreferrer">Fonte</a></span></footer>
+</main>
+<script src="index.js"></script>
+<script>
+const config = {"args":[],"canvasResizePolicy":0,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31462752,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const byId = id=>document.getElementById(id);
+const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
+const full=byId('full');
+full.hidden=!document.fullscreenEnabled;
+full.onclick=async()=>{
+  if(document.fullscreenElement) await document.exitFullscreen();
+  else await byId('stage').requestFullscreen();
+  canvas.focus();
+};
+play.onclick=async()=>{
+  try{
+    if(typeof Engine==='undefined') throw Error('Falha ao carregar o motor do jogo.');
+    const missing=Engine.getMissingFeatures({threads:false});
+    if(missing.length) throw Error('Ative WebGL 2 e a aceleração gráfica ou use outro navegador.');
+    play.hidden=true;
+    bar.hidden=false;
+    statusText.textContent='Carregando a Vila da Encruzilhada…';
+    const engine=new Engine(config);
+    await engine.startGame({canvas,canvasResizePolicy:0,onProgress:(got,total)=>{
+      if(total>0){bar.max=total;bar.value=got;statusText.textContent=got>=total?'Preparando o mundo…':`Carregando… ${Math.floor(100*got/total)}%`;}
+    }});
+    byId('cover').hidden=true;
+    canvas.focus();
+  }catch(e){
+    console.error(e);
+    statusText.textContent=e.message||'Falha ao abrir o jogo. Confira sua conexão.';
+    bar.hidden=true;play.hidden=false;play.textContent='Tentar novamente';play.onclick=()=>location.reload();
+  }
+};
+</script>
+</body></html>
