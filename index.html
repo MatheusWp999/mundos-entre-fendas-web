@@ -27,22 +27,45 @@ button:hover,button:focus-visible{filter:brightness(1.2)}
 #play{font-size:clamp(16px,2.4vw,26px);padding:8px 32px;background:#f7c671;color:#251828;border-color:#ffeabd;box-shadow:0 4px #975631,0 7px #171525}
 #status{font:clamp(12px,1.5vw,16px) system-ui}
 progress{accent-color:#f7c671;width:60%}
-#stage:fullscreen{display:grid;place-items:center;background:#070910;outline:none}
-#stage:fullscreen canvas{width:min(100vw,177.7778vh)!important;height:min(100vh,56.25vw)!important}
-@media(orientation:landscape) and (max-height:570px){main{width:min(100vw,177.7778dvh);padding:0}header,footer{display:none}}
-@media(max-width:620px){header,footer{font-size:13px}#cover{gap:10px}}
+#tools{position:absolute;top:3px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:2;white-space:nowrap}
+#tools button{padding:4px 9px;font-size:14px;min-height:30px;background:#101b29ed}
+#chat{position:absolute;top:40px;left:6px;width:min(360px,calc(100% - 12px));height:min(245px,calc(100% - 48px));display:flex;flex-direction:column;background:#101b29f5;border:1px solid #ad8750;padding:8px;gap:6px;z-index:3;font:14px system-ui}
+#log{flex:1;overflow:auto;overflow-wrap:anywhere;min-height:0;color:#fff4da}
+#chat form{display:flex;gap:4px}
+#text{flex:1;min-width:0;font:16px system-ui;padding:6px}
+#chat small{color:#98dfd5}
+body.compact{position:fixed;inset:0;overflow:hidden;min-height:0;display:block;overscroll-behavior:none}
+body.compact main{width:100%;height:100%;padding:0}
+body.compact header,body.compact footer{display:none}
+#stage:fullscreen,.compact #stage{position:fixed;inset:0;width:100%;height:100dvh;aspect-ratio:auto;outline:none;box-shadow:none;background:#0b101b;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#view{position:relative;width:100%;height:100%}
+@media(orientation:portrait){
+ .compact #view,#stage:fullscreen #view{height:min(100%,120vw)}
+ .compact #chat.below:not(.editing){top:calc(100% + 4px);left:0;width:100%;height:calc(100dvh - 100% - 6px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ #cover{gap:10px}
+}
+@media(orientation:portrait) and (max-aspect-ratio: 5/7){.compact #tools{top:3px}}
+#chat.editing{position:fixed;top:var(--keyboard-top);height:var(--keyboard-height);left:2vw;width:96vw;max-height:260px}
 </style>
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.1</span><button id="full">Tela cheia</button></header>
+<header><span>◆ ALPHA WEB · 0.2</span><span>Chat e presença · Combate individual</span></header>
 <section id="stage">
+<div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
+<div id="tools"><button id="toggle" hidden>Chat</button><button id="full" aria-label="Tela cheia">⛶</button></div>
+<aside id="chat" hidden>
+<small id="who">Conectando…</small>
+<div id="log" role="log"></div>
+<form><input id="text" maxlength="160" autocomplete="off" aria-label="Mensagem" placeholder="Mensagem global"><button id="send">Enviar</button><button id="close" type="button" aria-label="Fechar chat">×</button></form>
+</aside>
 <div id="cover">
 <h1>Mundos Entre Fendas</h1>
 <button id="play">Jogar agora</button>
 <progress id="bar" hidden></progress>
-<span id="status" role="status">Aventura individual · Progresso salvo neste navegador</span>
+<span id="status" role="status">Chat e jogadores online · Combate e progresso individuais</span>
+</div>
 </div>
 </section>
 <footer><span>WASD ou setas: mover · E: interagir · Espaço: atacar · I: inventário · M: mapa</span>
@@ -50,16 +73,99 @@ progress{accent-color:#f7c671;width:60%}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args":[],"canvasResizePolicy":0,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":31462752,"index.wasm":43699190},"focusCanvas":true,"gdextensionLibs":[]};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha02.pck": 31464880}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha02.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full');
-full.hidden=!document.fullscreenEnabled;
+const stage=byId('stage'),view=byId('view'),chat=byId('chat'),text=byId('text'),toggle=byId('toggle'),log=byId('log');
+const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
+let expanded=false,ws,me=0,peers=[],last='',lastSent=0,unread=0,started=false;
+function layout(){
+  document.body.classList.toggle('compact',touch||expanded||innerWidth<720||innerHeight<590);
+  const portrait=innerHeight>innerWidth*1.48&&document.body.classList.contains('compact');
+  view.style.height=portrait?'min(100%,120vw)':'100%';
+  if(!portrait&&chat.dataset.auto&&document.activeElement!==text){chat.hidden=true;delete chat.dataset.auto}
+  if(portrait&&started&&chat.hidden){chat.hidden=false;chat.dataset.auto='1'}
+  if(!portrait){chat.style.top='';chat.style.height=''}
+  chat.classList.toggle('below',portrait);
+  keyboard();
+}
+function keyboard(){
+  const v=window.visualViewport;
+  const editing=touch&&document.activeElement===text&&v&&v.height<innerHeight-80;
+  chat.classList.toggle('editing',editing);
+  chat.style.setProperty('--keyboard-top',`${(v?.offsetTop||0)+4}px`);
+  chat.style.setProperty('--keyboard-height',`${(v?.height||innerHeight)-8}px`);
+}
+for(const name of ['resize','scroll'])window.visualViewport?.addEventListener(name,keyboard);
+text.onfocus=keyboard;
+byId('send').addEventListener('pointerdown',e=>e.preventDefault());
+byId('close').addEventListener('pointerdown',e=>e.preventDefault());
+text.onblur=()=>requestAnimationFrame(keyboard);
+addEventListener('resize',layout);document.addEventListener('fullscreenchange',layout);
+new ResizeObserver(()=>{
+  const ratio=view.clientWidth/Math.max(1,view.clientHeight);
+  const h=Math.max(touch?360:432,(touch?640:768)/ratio);
+  const width=Math.round(h*ratio),height=Math.round(h);
+  if(width>0&&width<2500&&height<1800&&(canvas.width!==width||canvas.height!==height)){
+    canvas.width=width;canvas.height=height;
+  }
+}).observe(view);
+layout();
 full.onclick=async()=>{
   if(document.fullscreenElement) await document.exitFullscreen();
-  else await byId('stage').requestFullscreen();
+  else if(document.fullscreenEnabled) await stage.requestFullscreen().catch(()=>{expanded=!expanded});
+  else expanded=!expanded;
+  layout();
   canvas.focus();
 };
+function label(){
+  toggle.textContent=`Chat · ${me?peers.length+1+' online':'offline'}${unread?' ('+unread+')':''}`;
+  byId('who').textContent=me?`Você: P${me} · Global · Não envie dados pessoais`:'Sala indisponível · Reconectando…';
+  byId('send').disabled=!me;
+}
+function showChat(open){
+  delete chat.dataset.auto;
+  chat.hidden=!open;
+  if(open){unread=0;log.scrollTop=log.scrollHeight;text.focus({preventScroll:true})}
+  else canvas.focus();
+  label();
+}
+toggle.onclick=()=>showChat(chat.hidden);
+byId('close').onclick=()=>showChat(false);
+addEventListener('keydown',e=>{
+  if(!started)return;
+  if(e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
+  else if(e.key==='Escape'&&!chat.hidden){e.preventDefault();e.stopImmediatePropagation();showChat(false)}
+},true);
+chat.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  if(me&&ws.readyState===1&&text.value.trim()){ws.send(JSON.stringify(text.value.trim()));text.value=''}
+};
+function connect(){
+  ws=new WebSocket('wss://8b177900df4a14.app.lhr.life/sala');
+  ws.onclose=()=>{me=0;peers=[];label();setTimeout(connect,6000)};
+  ws.onmessage=e=>{
+    let m;try{m=JSON.parse(e.data)}catch{return}
+    if(!m)return;
+    if(Number.isSafeInteger(m.id)){me=m.id;last=''}
+    if(Array.isArray(m.players))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&r.length===6&&r.every(Number.isSafeInteger)&&r[0]!==me&&Math.abs(r[2])<=2000&&Math.abs(r[3])<=2000&&r[4]>=0&&r[4]<=3);
+    if(typeof m.text==='string'||typeof m.notice==='string'){
+      const line=document.createElement('div');
+      line.textContent=String(m.notice||`P${m.from}: ${m.text}`).slice(0,180);
+      log.append(line);if(log.childElementCount>50)log.firstChild.remove();
+      log.scrollTop=log.scrollHeight;if(chat.hidden)unread++;
+    }
+    label();
+  };
+}
+window.salaMEF={toque:touch,tick(...position){
+  const data=JSON.stringify(position),now=Date.now();
+  if(me&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
+    ws.send(data);last=data;lastSent=now;
+  }
+  return JSON.stringify(peers);
+}};
 play.onclick=async()=>{
   try{
     if(typeof Engine==='undefined') throw Error('Falha ao carregar o motor do jogo.');
@@ -73,6 +179,7 @@ play.onclick=async()=>{
       if(total>0){bar.max=total;bar.value=got;statusText.textContent=got>=total?'Preparando o mundo…':`Carregando… ${Math.floor(100*got/total)}%`;}
     }});
     byId('cover').hidden=true;
+    started=true;toggle.hidden=false;layout();label();connect();
     canvas.focus();
   }catch(e){
     console.error(e);
