@@ -50,7 +50,7 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.2</span><span>Chat e presença · Combate individual</span></header>
+<header><span>◆ ALPHA WEB · 0.2.1</span><span>Chat e presença · Combate individual</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
@@ -142,13 +142,56 @@ chat.querySelector('form').onsubmit=e=>{
   e.preventDefault();
   if(me&&ws.readyState===1&&text.value.trim()){ws.send(JSON.stringify(text.value.trim()));text.value=''}
 };
-function connect(){
-  ws=new WebSocket('wss://8b177900df4a14.app.lhr.life/sala');
-  ws.onclose=()=>{me=0;peers=[];label();setTimeout(connect,6000)};
+const directory='https://api.github.com/repos/MatheusWp999/mundos-entre-fendas-web/releases/tags/sala-atual';
+let endpoint='',checked=0,failures=0,retry,watchdog,connecting=false;
+async function connect(){
+  if(connecting||ws?.readyState===1)return;
+  connecting=true;
+  clearTimeout(retry);
+  try{
+    if(Date.now()-checked>65000){
+      checked=Date.now();
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),8500);
+      try{
+        const response=await fetch(directory,{cache:'no-store',signal:controller.signal});
+        if(response.ok){
+          const address=(await response.json()).body.trim();
+          if(/^wss:\/\/[a-z0-9]{8,32}\.app\.lhr\.life\/sala$/.test(address)){
+            if(endpoint!==address)failures=0;
+            endpoint=address;
+            localStorage.setItem('mef-sala',address);
+          }
+        }
+      }finally{clearTimeout(timeout)}
+    }
+  }catch{}
+  connecting=false;
+  if(!endpoint){
+    try{
+      const saved=localStorage.getItem('mef-sala');
+      if(/^wss:\/\/[a-z0-9]{8,32}\.app\.lhr\.life\/sala$/.test(saved))endpoint=saved;
+    }catch{}
+  }
+  if(!endpoint){checked=0;retry=setTimeout(connect,30000);return}
+  const socket=ws=new WebSocket(endpoint);
+  function heartbeat(){
+    clearTimeout(watchdog);
+    watchdog=setTimeout(()=>{if(ws===socket)socket.close()},25000);
+  }
+  heartbeat();
+  ws.onclose=()=>{
+    if(ws!==socket)return;
+    clearTimeout(watchdog);
+    me=0;peers=[];label();
+    retry=setTimeout(connect,Math.min(15000,2000*2**Math.min(failures++,3)));
+  };
   ws.onmessage=e=>{
+    if(ws!==socket)return;
+    heartbeat();
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m)return;
-    if(Number.isSafeInteger(m.id)){me=m.id;last=''}
+    if(Number.isSafeInteger(m.id)){me=m.id;last='';failures=0}
     if(Array.isArray(m.players))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&r.length===6&&r.every(Number.isSafeInteger)&&r[0]!==me&&Math.abs(r[2])<=2000&&Math.abs(r[3])<=2000&&r[4]>=0&&r[4]<=3);
     if(typeof m.text==='string'||typeof m.notice==='string'){
       const line=document.createElement('div');
@@ -159,6 +202,10 @@ function connect(){
     label();
   };
 }
+addEventListener('online',()=>{if(started&&!me&&(!ws||ws.readyState===3))connect()});
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&started&&!me&&(!ws||ws.readyState===3))connect();
+});
 window.salaMEF={toque:touch,tick(...position){
   const data=JSON.stringify(position),now=Date.now();
   if(me&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
