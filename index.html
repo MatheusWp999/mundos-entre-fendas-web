@@ -50,7 +50,7 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.2.1</span><span>Chat e presença · Combate individual</span></header>
+<header><span>◆ ALPHA WEB · 0.3</span><span>Chat e presença · Combate individual</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
@@ -73,7 +73,7 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha02.pck": 31464880}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha02.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31468816}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full');
@@ -192,7 +192,10 @@ async function connect(){
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m)return;
     if(Number.isSafeInteger(m.id)){me=m.id;last='';failures=0}
-    if(Array.isArray(m.players))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&r.length===6&&r.every(Number.isSafeInteger)&&r[0]!==me&&Math.abs(r[2])<=2000&&Math.abs(r[3])<=2000&&r[4]>=0&&r[4]<=3);
+    if(Array.isArray(m.players))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&
+      (r.length===6||(r.length>=17&&r.length<=32&&(r.length-17)%3===0))&&
+      r.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=65535)&&r[0]!==me&&
+      Math.abs(r[2])<=2000&&Math.abs(r[3])<=2000&&r[4]>=0&&r[4]<=3);
     if(typeof m.text==='string'||typeof m.notice==='string'){
       const line=document.createElement('div');
       line.textContent=String(m.notice||`P${m.from}: ${m.text}`).slice(0,180);
@@ -206,8 +209,8 @@ addEventListener('online',()=>{if(started&&!me&&(!ws||ws.readyState===3))connect
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&started&&!me&&(!ws||ws.readyState===3))connect();
 });
-window.salaMEF={toque:touch,tick(...position){
-  const data=JSON.stringify(position),now=Date.now();
+window.salaMEF={toque:touch,tick(room,x,y,d,walk,visual){
+  const data=JSON.stringify([room,x,y,d,walk,...JSON.parse(visual)]),now=Date.now();
   if(me&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
     ws.send(data);last=data;lastSent=now;
   }
