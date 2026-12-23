@@ -66,7 +66,7 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.4</span><span>Chat, presença, equipamentos e controles mobile</span></header>
+<header><span>◆ ALPHA WEB · 0.5</span><span>Chat, presença, roupas visíveis e controles mobile em madeira</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
@@ -104,7 +104,7 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31473856}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31569792}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full'), gearBtn=byId('gearBtn');
@@ -272,13 +272,17 @@ addEventListener('online',()=>{if(started&&!me&&(!ws||ws.readyState===3))connect
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&started&&!me&&(!ws||ws.readyState===3))connect();
 });
-window.salaMEF={toque:touch,tick(room,x,y,d,walk,visual){
+window.salaMEF={toque:touch,keys:[],
+  key(code){this.keys.push(code|0);},
+  takeKey(){return this.keys.length?this.keys.shift():-1;},
+  tick(room,x,y,d,walk,visual){
   const data=JSON.stringify([room,x,y,d,walk,...JSON.parse(visual)]),now=Date.now();
-  if(me&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
+  if(me&&ws&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
     ws.send(data);last=data;lastSent=now;
   }
   return JSON.stringify(peers);
 }};
+window.touchMEF={touch_key:(code)=>{window.salaMEF.key(code);}};
 play.onclick=async()=>{
   try{
     if(typeof Engine==='undefined') throw Error('Falha ao carregar o motor do jogo.');
@@ -294,9 +298,6 @@ play.onclick=async()=>{
     byId('cover').hidden=true;
     started=true;toggle.hidden=false;layout();label();connect();
     canvas.focus();
-    window.touchMEF = {
-      touch_key: (code)=>{ if(engine && engine.runtouch_key) engine.runtouch_key(code); }
-    };
   }catch(e){
     console.error(e);
     statusText.textContent=e.message||'Falha ao abrir o jogo. Confira sua conexão.';
