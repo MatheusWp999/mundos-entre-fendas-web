@@ -29,6 +29,9 @@ button:hover,button:focus-visible{filter:brightness(1.2)}
 progress{accent-color:#f7c671;width:60%}
 #tools{position:absolute;top:3px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:2;white-space:nowrap}
 #tools button{padding:4px 9px;font-size:14px;min-height:30px;background:#101b29ed}
+#gear{position:absolute;top:3px;right:6px;z-index:2}
+#gear button{width:40px;height:40px;border-radius:50%;background:#101b29ed;border:2px solid #688094;color:#f6e8c6;font-size:20px;display:flex;align-items:center;justify-content:center}
+#gear button:hover,#gear button:focus-visible{filter:brightness(1.2)}
 #chat{position:absolute;top:40px;left:6px;width:min(360px,calc(100% - 12px));height:min(245px,calc(100% - 48px));display:flex;flex-direction:column;background:#101b29f5;border:1px solid #ad8750;padding:8px;gap:6px;z-index:3;font:14px system-ui}
 #log{flex:1;overflow:auto;overflow-wrap:anywhere;min-height:0;color:#fff4da}
 #chat form{display:flex;gap:4px}
@@ -46,19 +49,47 @@ body.compact header,body.compact footer{display:none}
 }
 @media(orientation:portrait) and (max-aspect-ratio: 5/7){.compact #tools{top:3px}}
 #chat.editing{position:fixed;top:var(--keyboard-top);height:var(--keyboard-height);left:2vw;width:96vw;max-height:260px}
+#gearMenu{position:fixed;top:0;right:0;width:min(320px,90vw);height:100dvh;background:#101b29f5;border-left:1px solid #ad8750;padding:12px;z-index:4;display:flex;flex-direction:column;overflow:auto}
+.gearHeader{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ad8750}
+.gearHeader span{font:bold 18px system-ui;color:#ffd484}
+.gearHeader button{width:36px;height:36px;border-radius:50%;background:#182d3d;border:2px solid #688094;color:#f6e8c6;font-size:18px}
+.gearGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;padding:12px 0}
+.gearGrid button{padding:16px;font:14px system-ui;background:#182d3d;border:2px solid #688094;color:#f6e8c6;border-radius:8px;text-align:left}
+.gearGrid button:hover,.gearGrid button:focus-visible{filter:brightness(1.2);border-color:#ffeabd}
+.gearFooter{padding-top:12px;border-top:1px solid #ad8750}
+.gearFooter button{width:100%;padding:14px;font:14px system-ui;background:#182d3d;border:2px solid #688094;color:#f6e8c6;border-radius:8px}
+.gearFooter button:hover,.gearFooter button:focus-visible{filter:brightness(1.2);border-color:#ffeabd}
+@media(orientation:portrait){
+ .compact #gearMenu{width:100vw;height:auto;max-height:80dvh;top:auto;bottom:0;right:0;left:0;border-left:none;border-top:1px solid #ad8750;border-radius:16px 16px 0 0}
+}
 </style>
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.3</span><span>Chat e presença · Combate individual</span></header>
+<header><span>◆ ALPHA WEB · 0.4</span><span>Chat, presença, equipamentos e controles mobile</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
 <div id="tools"><button id="toggle" hidden>Chat</button><button id="full" aria-label="Tela cheia">⛶</button></div>
+<div id="gear"><button id="gearBtn" aria-label="Menu principal">⚙</button></div>
 <aside id="chat" hidden>
 <small id="who">Conectando…</small>
 <div id="log" role="log"></div>
 <form><input id="text" maxlength="160" autocomplete="off" aria-label="Mensagem" placeholder="Mensagem global"><button id="send">Enviar</button><button id="close" type="button" aria-label="Fechar chat">×</button></form>
+</aside>
+<aside id="gearMenu" hidden>
+<div class="gearHeader"><span>Menu</span><button id="gearClose" aria-label="Fechar menu">×</button></div>
+<div class="gearGrid">
+<button data-page="Inventário">🎒 Inventário</button>
+<button data-page="Fabricação">⚒ Fabricação</button>
+<button data-page="Progressão">📈 Progressão</button>
+<button data-page="Mapa">🗺 Mapa</button>
+<button data-page="Companheiros">🐾 Pets</button>
+<button data-page="Personalização">✨ Aparência</button>
+<button data-page="Social">👥 Social</button>
+<button data-page="Mercado">🏪 Mercado</button>
+</div>
+<div class="gearFooter"><button id="gearSettings">⚙ Configurações</button></div>
 </aside>
 <div id="cover">
 <h1>Mundos Entre Fendas</h1>
@@ -73,13 +104,13 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31468816}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31473856}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
-const full=byId('full');
+const full=byId('full'), gearBtn=byId('gearBtn');
 const stage=byId('stage'),view=byId('view'),chat=byId('chat'),text=byId('text'),toggle=byId('toggle'),log=byId('log');
 const touch=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
-let expanded=false,ws,me=0,peers=[],last='',lastSent=0,unread=0,started=false;
+let expanded=false,ws,me=0,peers=[],last='',lastSent=0,unread=0,started=false,gearOpen=false;
 function layout(){
   document.body.classList.toggle('compact',touch||expanded||innerWidth<720||innerHeight<590);
   const portrait=innerHeight>innerWidth*1.48&&document.body.classList.contains('compact');
@@ -133,10 +164,42 @@ function showChat(open){
 }
 toggle.onclick=()=>showChat(chat.hidden);
 byId('close').onclick=()=>showChat(false);
+gearBtn.onclick=()=>{gearOpen=!gearOpen;byId('gearMenu').hidden=!gearOpen;canvas.focus();};
+byId('gearClose').onclick=()=>{gearOpen=false;byId('gearMenu').hidden=true;canvas.focus();};
+function sendTouchKey(code){
+  if(window.touchMEF && window.touchMEF.touch_key){
+    window.touchMEF.touch_key(code);
+    return true;
+  }
+  return false;
+}
+function waitForTouchMEF(){
+  return new Promise(resolve=>{
+    if(window.touchMEF && window.touchMEF.touch_key){resolve();return}
+    let attempts=0;
+    const interval=setInterval(()=>{
+      attempts++;
+      if(window.touchMEF && window.touchMEF.touch_key || attempts>100){
+        clearInterval(interval);
+        resolve();
+      }
+    },50);
+  });
+}
+byId('gearMenu').querySelectorAll('.gearGrid button').forEach(b=>b.onclick=async()=>{
+  const page=b.dataset.page;
+  const code=page==='Inventário'?73:page==='Fabricação'?67:page==='Progressão'?75:page==='Mapa'?77:page==='Companheiros'?74:page==='Personalização'?80:0;
+  if(code){await waitForTouchMEF();sendTouchKey(code)}
+  gearOpen=false;byId('gearMenu').hidden=true;canvas.focus();
+});
+byId('gearSettings').onclick=async()=>{await waitForTouchMEF();sendTouchKey(70);gearOpen=false;byId('gearMenu').hidden=true;canvas.focus();};
 addEventListener('keydown',e=>{
   if(!started)return;
   if(e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
-  else if(e.key==='Escape'&&!chat.hidden){e.preventDefault();e.stopImmediatePropagation();showChat(false)}
+  else if(e.key==='Escape'){
+    if(!chat.hidden){e.preventDefault();e.stopImmediatePropagation();showChat(false)}
+    else if(gearOpen){e.preventDefault();e.stopImmediatePropagation();gearOpen=false;byId('gearMenu').hidden=true;canvas.focus()}
+  }
 },true);
 chat.querySelector('form').onsubmit=e=>{
   e.preventDefault();
@@ -231,6 +294,9 @@ play.onclick=async()=>{
     byId('cover').hidden=true;
     started=true;toggle.hidden=false;layout();label();connect();
     canvas.focus();
+    window.touchMEF = {
+      touch_key: (code)=>{ if(engine && engine.runtouch_key) engine.runtouch_key(code); }
+    };
   }catch(e){
     console.error(e);
     statusText.textContent=e.message||'Falha ao abrir o jogo. Confira sua conexão.';
