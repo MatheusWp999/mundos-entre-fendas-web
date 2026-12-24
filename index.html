@@ -66,12 +66,12 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.6.0</span><span>Vila central, escadarias e novos relevos no continente</span></header>
+<header><span>◆ ALPHA WEB · 0.7.0</span><span>FENDA · Ilha Central</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
 <div id="tools"><button id="toggle" hidden>Chat</button><button id="full" aria-label="Tela cheia">⛶</button></div>
-<div id="gear"><button id="gearBtn" aria-label="Menu principal">⚙</button></div>
+<div id="gear" style="display:none"><button id="gearBtn" aria-label="Menu principal">⚙</button></div>
 <aside id="chat" hidden>
 <small id="who">Conectando…</small>
 <div id="log" role="log"></div>
@@ -95,16 +95,16 @@ body.compact header,body.compact footer{display:none}
 <h1>Mundos Entre Fendas</h1>
 <button id="play">Jogar agora</button>
 <progress id="bar" hidden></progress>
-<span id="status" role="status">Chat e jogadores online · Combate e progresso individuais</span>
+<span id="status" role="status">Ilha Central · Exploração individual · Arraste para andar e toque para interagir</span>
 </div>
 </div>
 </section>
-<footer><span>WASD ou setas: mover · E: interagir · Espaço: atacar · I: inventário · M: mapa</span>
+<footer><span>WASD ou setas: mover · E: interagir com o baú e o portal</span>
 <span>Celular: jogue na horizontal · <a href="https://godotengine.org/license/" target="_blank" rel="noreferrer">Godot</a> · <a href="PixelifySans-OFL.txt" target="_blank" rel="noreferrer">Fonte</a></span></footer>
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 31693088}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 36042960}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full'), gearBtn=byId('gearBtn');
@@ -290,13 +290,13 @@ play.onclick=async()=>{
     if(missing.length) throw Error('Ative WebGL 2 e a aceleração gráfica ou use outro navegador.');
     play.hidden=true;
     bar.hidden=false;
-    statusText.textContent='Carregando a Vila da Encruzilhada…';
+    statusText.textContent='Carregando a Ilha Central…';
     const engine=new Engine(config);
     await engine.startGame({canvas,canvasResizePolicy:0,onProgress:(got,total)=>{
       if(total>0){bar.max=total;bar.value=got;statusText.textContent=got>=total?'Preparando o mundo…':`Carregando… ${Math.floor(100*got/total)}%`;}
     }});
     byId('cover').hidden=true;
-    started=true;toggle.hidden=false;layout();label();connect();
+    layout();
     canvas.focus();
   }catch(e){
     console.error(e);
