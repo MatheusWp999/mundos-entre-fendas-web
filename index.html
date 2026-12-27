@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#10151f">
+<meta name="theme-color" content="#1c182f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23111d30' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23ffce7c' d='M16 2 28 16 16 30 4 16z'/%3E%3Cpath fill='%23533835' d='M16 8 21 16 16 24 11 16z'/%3E%3C/svg%3E">
-<title>Mundos Entre Fendas · Alpha Web</title>
+<title>FENDA · Ilha Central</title>
+<link rel="icon" href="emblema.png">
 <style>
 @font-face{font-family:Pixel;src:url(PixelifySans.ttf)}
 *{box-sizing:border-box}
@@ -22,7 +23,8 @@ a{color:inherit}
 canvas{display:block;outline:none;width:100%!important;height:100%!important;image-rendering:pixelated;touch-action:none}
 #cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:clamp(5px,2vh,22px);background:linear-gradient(#0b101b36,#0b101ba8 40%,#0b101bec),url(vila.png) center/cover;image-rendering:pixelated;padding:8px}
 h1{margin:0;color:#ffdf9c;text-shadow:0 4px #683926,0 7px #100d1c;font-size:clamp(24px,6vw,86px);line-height:.98}
-button{cursor:pointer;font:inherit;padding:8px 14px;background:#182d3d;border:2px solid #688094;color:#f6e8c6}
+h1 img{display:block;width:min(512px,80vw,94vh);height:auto;image-rendering:pixelated}
+button{cursor:pointer;font:inherit;padding:8px 14px;background:#311c47;border:2px solid #c88d52;color:#fff0cb}
 button:hover,button:focus-visible{filter:brightness(1.2)}
 #play{font-size:clamp(16px,2.4vw,26px);padding:8px 32px;background:#f7c671;color:#251828;border-color:#ffeabd;box-shadow:0 4px #975631,0 7px #171525}
 #status{font:clamp(12px,1.5vw,16px) system-ui}
@@ -49,9 +51,9 @@ body.compact header,body.compact footer{display:none}
 }
 @media(orientation:portrait) and (max-aspect-ratio: 5/7){.compact #tools{top:3px}}
 #chat.editing{position:fixed;top:var(--keyboard-top);height:var(--keyboard-height);left:2vw;width:96vw;max-height:260px}
-#gearMenu{position:fixed;top:0;right:0;width:min(320px,90vw);height:100dvh;background:#101b29f5;border-left:1px solid #ad8750;padding:12px;z-index:4;display:flex;flex-direction:column;overflow:auto}
+#gearMenu{position:fixed;top:0;right:0;width:min(320px,90vw);height:100dvh;background:#1c182ffa;border-left:2px solid #ad8750;padding:12px;z-index:4;display:flex;flex-direction:column;overflow:auto}
 .gearHeader{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #ad8750}
-.gearHeader span{font:bold 18px system-ui;color:#ffd484}
+.gearHeader span{font:22px Pixel,monospace;color:#ffd484}
 .gearHeader button{width:36px;height:36px;border-radius:50%;background:#182d3d;border:2px solid #688094;color:#f6e8c6;font-size:18px}
 .gearGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;padding:12px 0}
 .gearGrid button{padding:16px;font:14px system-ui;background:#182d3d;border:2px solid #688094;color:#f6e8c6;border-radius:8px;text-align:left}
@@ -59,6 +61,8 @@ body.compact header,body.compact footer{display:none}
 .gearFooter{padding-top:12px;border-top:1px solid #ad8750}
 .gearFooter button{width:100%;padding:14px;font:14px system-ui;background:#182d3d;border:2px solid #688094;color:#f6e8c6;border-radius:8px}
 .gearFooter button:hover,.gearFooter button:focus-visible{filter:brightness(1.2);border-color:#ffeabd}
+#gearMenu button{font:600 16px system-ui;color:#fff1da;background:#362c50;border:2px solid #ad8750;border-radius:0;box-shadow:inset 0 -3px #191124}
+#gearMenu button:focus-visible,#gearMenu button:hover{border-color:#ffcf78;background:#49325c}
 @media(orientation:portrait){
  .compact #gearMenu{width:100vw;height:auto;max-height:80dvh;top:auto;bottom:0;right:0;left:0;border-left:none;border-top:1px solid #ad8750;border-radius:16px 16px 0 0}
 }
@@ -66,7 +70,7 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.7.0</span><span>FENDA · Ilha Central</span></header>
+<header><span>◆ ALPHA WEB · 0.8.0</span><span>FENDA · Ilha Central</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
@@ -92,7 +96,7 @@ body.compact header,body.compact footer{display:none}
 <div class="gearFooter"><button id="gearSettings">⚙ Configurações</button></div>
 </aside>
 <div id="cover">
-<h1>Mundos Entre Fendas</h1>
+<h1><img src="fenda.png" alt="FENDA"></h1>
 <button id="play">Jogar agora</button>
 <progress id="bar" hidden></progress>
 <span id="status" role="status">Ilha Central · Exploração individual · Arraste para andar e toque para interagir</span>
@@ -104,7 +108,7 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha03.pck": 36042960}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha03.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha080.pck": 99387312}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha080.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full'), gearBtn=byId('gearBtn');
