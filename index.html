@@ -70,7 +70,7 @@ body.compact header,body.compact footer{display:none}
 </head>
 <body>
 <main>
-<header><span>◆ ALPHA WEB · 0.8.0</span><span>FENDA · Ilha Central</span></header>
+<header><span>◆ ALPHA WEB · 0.9.0</span><span>FENDA · Ilha Central</span></header>
 <section id="stage">
 <div id="view">
 <canvas id="canvas" width="768" height="432" tabindex="0" aria-label="Mundos Entre Fendas" oncontextmenu="return false"></canvas>
@@ -108,7 +108,7 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha080.pck": 99387312}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha080.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha090.pck": 99705824}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha090.pck"};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full'), gearBtn=byId('gearBtn');
@@ -199,7 +199,7 @@ byId('gearMenu').querySelectorAll('.gearGrid button').forEach(b=>b.onclick=async
 byId('gearSettings').onclick=async()=>{await waitForTouchMEF();sendTouchKey(70);gearOpen=false;byId('gearMenu').hidden=true;canvas.focus();};
 addEventListener('keydown',e=>{
   if(!started)return;
-  if(e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
+  if(window.emJogo&&e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
   else if(e.key==='Escape'){
     if(!chat.hidden){e.preventDefault();e.stopImmediatePropagation();showChat(false)}
     else if(gearOpen){e.preventDefault();e.stopImmediatePropagation();gearOpen=false;byId('gearMenu').hidden=true;canvas.focus()}
