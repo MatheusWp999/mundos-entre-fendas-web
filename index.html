@@ -108,7 +108,7 @@ body.compact header,body.compact footer{display:none}
 </main>
 <script src="index.js"></script>
 <script>
-const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha090.pck": 99705824}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha090.pck"};
+const config = {"args": [], "canvasResizePolicy": 0, "ensureCrossOriginIsolationHeaders": true, "executable": "index", "experimentalVK": false, "fileSizes": {"index.wasm": 43699190, "alpha090.pck": 139963984}, "focusCanvas": true, "gdextensionLibs": [], "mainPack": "alpha090.pck", "packParts": [{"name": "alpha090-000-1d1322ed3e9d2a23.pck", "size": 67108864}, {"name": "alpha090-001-214dbf8e7b0ea200.pck", "size": 67108864}, {"name": "alpha090-002-97831d85804a90a7.pck", "size": 5746256}]};
 const byId = id=>document.getElementById(id);
 const canvas=byId('canvas'), play=byId('play'), bar=byId('bar'), statusText=byId('status');
 const full=byId('full'), gearBtn=byId('gearBtn');
@@ -154,8 +154,9 @@ full.onclick=async()=>{
   layout();
   canvas.focus();
 };
+let islands=false,island='central',population={};
 function label(){
-  toggle.textContent=`Chat · ${me?peers.length+1+' online':'offline'}${unread?' ('+unread+')':''}`;
+  toggle.textContent=`Chat · ${me?(population.total??(peers.length+1))+' online':'offline'}${unread?' ('+unread+')':''}`;
   byId('who').textContent=me?`Você: P${me} · Global · Não envie dados pessoais`:'Sala indisponível · Reconectando…';
   byId('send').disabled=!me;
 }
@@ -199,7 +200,7 @@ byId('gearMenu').querySelectorAll('.gearGrid button').forEach(b=>b.onclick=async
 byId('gearSettings').onclick=async()=>{await waitForTouchMEF();sendTouchKey(70);gearOpen=false;byId('gearMenu').hidden=true;canvas.focus();};
 addEventListener('keydown',e=>{
   if(!started)return;
-  if(window.emJogo&&e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
+  if(window.emJogo&&!window.salaMEF?.atlas&&e.key==='Enter'&&document.activeElement===canvas){e.preventDefault();e.stopImmediatePropagation();showChat(true)}
   else if(e.key==='Escape'){
     if(!chat.hidden){e.preventDefault();e.stopImmediatePropagation();showChat(false)}
     else if(gearOpen){e.preventDefault();e.stopImmediatePropagation();gearOpen=false;byId('gearMenu').hidden=true;canvas.focus()}
@@ -250,7 +251,7 @@ async function connect(){
   ws.onclose=()=>{
     if(ws!==socket)return;
     clearTimeout(watchdog);
-    me=0;peers=[];label();
+    me=0;peers=[];population={};islands=false;label();
     retry=setTimeout(connect,Math.min(15000,2000*2**Math.min(failures++,3)));
   };
   ws.onmessage=e=>{
@@ -258,11 +259,13 @@ async function connect(){
     heartbeat();
     let m;try{m=JSON.parse(e.data)}catch{return}
     if(!m)return;
-    if(Number.isSafeInteger(m.id)){me=m.id;last='';failures=0}
-    if(Array.isArray(m.players))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&
+    if(Number.isSafeInteger(m.id)){me=m.id;last='';failures=0;islands=m.islands===true}
+    if(islands&&Number.isInteger(m.population?.total)&&
+      Object.values(m.population).every(n=>Number.isInteger(n)&&n>=0&&n<=24))population=m.population;
+    if(Array.isArray(m.players)&&(islands?m.island===island:island==='central'))peers=m.players.slice(0,24).filter(r=>Array.isArray(r)&&
       (r.length===6||(r.length>=17&&r.length<=32&&(r.length-17)%3===0))&&
       r.every(n=>Number.isSafeInteger(n)&&Math.abs(n)<=65535)&&r[0]!==me&&
-      Math.abs(r[2])<=2000&&Math.abs(r[3])<=2000&&r[4]>=0&&r[4]<=3);
+      Math.abs(r[2])<=4096&&Math.abs(r[3])<=4096&&r[4]>=0&&r[4]<=3);
     if(typeof m.text==='string'||typeof m.notice==='string'){
       const line=document.createElement('div');
       line.textContent=String(m.notice||`P${m.from}: ${m.text}`).slice(0,180);
@@ -279,14 +282,43 @@ document.addEventListener('visibilitychange',()=>{
 window.salaMEF={toque:touch,keys:[],
   key(code){this.keys.push(code|0);},
   takeKey(){return this.keys.length?this.keys.shift():-1;},
-  tick(room,x,y,d,walk,visual){
-  const data=JSON.stringify([room,x,y,d,walk,...JSON.parse(visual)]),now=Date.now();
+  populacao(){return JSON.stringify(population);},
+  tick(room,x,y,d,walk,visual,local='central'){
+  if(!started){started=true;connect()}
+  if(local!==island){island=local;peers=[];last=''}
+  const pos=[room,x,y,d,walk,...JSON.parse(visual)];
+  const data=JSON.stringify(islands?{island,pos}:pos),now=Date.now();
   if(me&&ws&&ws.readyState===1&&(last!==data||now-lastSent>5000)){
     ws.send(data);last=data;lastSent=now;
   }
   return JSON.stringify(peers);
 }};
 window.touchMEF={touch_key:(code)=>{window.salaMEF.key(code);}};
+async function loadPack(){
+  const total=config.fileSizes[config.mainPack];
+  const pack=new Uint8Array(total);
+  let offset=0;
+  bar.max=total;
+  for(const {name,size} of config.packParts){
+    const response=await fetch(name);
+    if(!response.ok) throw Error(`Falha ao baixar ${name} (${response.status}).`);
+    const end=offset+size;
+    const reader=response.body.getReader();
+    while(true){
+      const {done,value}=await reader.read();
+      if(done) break;
+      if(offset+value.length>end) throw Error(`Tamanho inválido: ${name}.`);
+      pack.set(value,offset);
+      offset+=value.length;
+      bar.value=offset;
+      statusText.textContent=`Carregando… ${Math.floor(100*offset/total)}%`;
+    }
+    if(offset!==end) throw Error(`Download incompleto: ${name}.`);
+  }
+  if(offset!==total) throw Error('Pacote incompleto.');
+  statusText.textContent='Preparando o mundo…';
+  return pack.buffer;
+}
 play.onclick=async()=>{
   try{
     if(typeof Engine==='undefined') throw Error('Falha ao carregar o motor do jogo.');
@@ -295,10 +327,11 @@ play.onclick=async()=>{
     play.hidden=true;
     bar.hidden=false;
     statusText.textContent='Carregando a Ilha Central…';
-    const engine=new Engine(config);
-    await engine.startGame({canvas,canvasResizePolicy:0,onProgress:(got,total)=>{
-      if(total>0){bar.max=total;bar.value=got;statusText.textContent=got>=total?'Preparando o mundo…':`Carregando… ${Math.floor(100*got/total)}%`;}
-    }});
+    const engine=new Engine({...config,canvas,canvasResizePolicy:0,
+      args:['--main-pack',config.mainPack,...config.args]});
+    const [,pack]=await Promise.all([engine.init(config.executable),loadPack()]);
+    engine.copyToFS(config.mainPack,pack);
+    await engine.start();
     byId('cover').hidden=true;
     layout();
     canvas.focus();
